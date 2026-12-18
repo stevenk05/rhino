@@ -269,12 +269,8 @@ public class NativePromise extends ScriptableObject {
         try {
             PromiseAllResolver resolver =
                     new PromiseAllResolver(iterator, (Scriptable) thisObj, cap, failFast);
-            try {
+            try (iterable) {
                 return resolver.resolve(cx, scope);
-            } finally {
-                if (!iterator.isDone()) {
-                    iterable.close();
-                }
             }
         } catch (RhinoException re) {
             cap.reject.call(
@@ -320,12 +316,8 @@ public class NativePromise extends ScriptableObject {
 
         IteratorLikeIterable.Itr iterator = iterable.iterator();
         try {
-            try {
+            try (iterable) {
                 return performRace(cx, fscope, iterator, thisObj, cap);
-            } finally {
-                if (!iterator.isDone()) {
-                    iterable.close();
-                }
             }
         } catch (RhinoException re) {
             cap.reject.call(
@@ -399,12 +391,8 @@ public class NativePromise extends ScriptableObject {
         try {
             PromiseAnyRejector rejector =
                     new PromiseAnyRejector(iterator, (Scriptable) thisObj, cap);
-            try {
+            try (iterable) {
                 return rejector.reject(cx, fscope);
-            } finally {
-                if (!iterator.isDone()) {
-                    iterable.close();
-                }
             }
         } catch (RhinoException re) {
             cap.reject.call(

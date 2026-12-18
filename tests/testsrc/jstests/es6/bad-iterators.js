@@ -46,9 +46,11 @@ ir = it.next();
 assertTrue(ir.done);
 it.return();
 assertTrue(returnCalled);
+returnCalled = false;
 let a = Array.from(iterable);
 assertArrayEquals(a, [0, 1, 2]);
-assertTrue(returnCalled);
+// "return" is only called when iteration stops early
+assertFalse(returnCalled);
 
 // No "next" method throws TypeError
 function makeNoNextIterator() {
