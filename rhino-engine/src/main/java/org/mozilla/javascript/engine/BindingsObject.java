@@ -55,8 +55,34 @@ public class BindingsObject extends ScriptableObject {
         return bindings.containsKey(name);
     }
 
+    /** The bindings are plain data properties of this object, kept outside its slots. */
     @Override
-    public Object[] getIds() {
+    protected Object[] getIdsNotInSlots(boolean getNonEnumerable, boolean getSymbols) {
         return bindings.keySet().toArray();
+    }
+
+    @Override
+    protected DescriptorInfo getOwnPropertyDescriptor(Context cx, Object id) {
+        if (id instanceof String && bindings.containsKey(id)) {
+            return new DescriptorInfo(true, true, true, get((String) id, this));
+        }
+        return super.getOwnPropertyDescriptor(cx, id);
+    }
+
+    @Override
+    public int getAttributes(String name) {
+        if (bindings.containsKey(name)) {
+            return EMPTY;
+        }
+        return super.getAttributes(name);
+    }
+
+    /** A binding has no attributes, so it gets no slot, whose value would hide the binding. */
+    @Override
+    public void setAttributes(String name, int attributes) {
+        if (bindings.containsKey(name)) {
+            return;
+        }
+        super.setAttributes(name, attributes);
     }
 }

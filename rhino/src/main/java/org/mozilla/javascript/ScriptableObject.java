@@ -3034,34 +3034,49 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
         return slot.setValue(value, this, start);
     }
 
+    /**
+     * Returns the keys of the own properties that this object keeps outside its slots, for example
+     * in a Java map. The operations that list own keys, such as {@code Object.getOwnPropertyNames}
+     * and {@code Reflect.ownKeys}, list them before the keys of the slots. A subclass that
+     * overrides this should also override {@link #getOwnPropertyDescriptor(Context, Object)} for
+     * these keys. The default returns no keys.
+     */
+    protected Object[] getIdsNotInSlots(boolean getNonEnumerable, boolean getSymbols) {
+        return ScriptRuntime.emptyArgs;
+    }
+
     @Override
     Object[] getIds(
             CompoundOperationMap<Scriptable> map, boolean getNonEnumerable, boolean getSymbols) {
-        Object[] a;
         int externalLen = (externalData == null ? 0 : externalData.getArrayLength());
+        Object[] notInSlots = getIdsNotInSlots(getNonEnumerable, getSymbols);
+        // the keys that come before the keys of the slots
+        int prefixLen = externalLen + notInSlots.length;
 
-        if (externalLen == 0) {
+        Object[] a;
+        if (prefixLen == 0) {
             a = ScriptRuntime.emptyArgs;
         } else {
-            a = new Object[externalLen];
+            a = new Object[prefixLen];
             for (int i = 0; i < externalLen; i++) {
                 a[i] = Integer.valueOf(i);
             }
+            System.arraycopy(notInSlots, 0, a, externalLen, notInSlots.length);
         }
         if (map.isEmpty()) {
             return a;
         }
 
-        int c = externalLen;
+        int c = prefixLen;
         for (var slot : map) {
             if ((getNonEnumerable || (slot.getAttributes() & DONTENUM) == 0)
                     && (getSymbols || !(slot.getName() instanceof Symbol))) {
-                if (c == externalLen) {
-                    // Special handling to combine external array with additional properties
+                if (c == prefixLen) {
+                    // Special handling to combine the keys above with the keys of the slots
                     Object[] oldA = a;
-                    a = new Object[map.dirtySize() + externalLen];
+                    a = new Object[map.dirtySize() + prefixLen];
                     if (oldA != null) {
-                        System.arraycopy(oldA, 0, a, 0, externalLen);
+                        System.arraycopy(oldA, 0, a, 0, prefixLen);
                     }
                 }
                 a[c++] = slot.getKey();
